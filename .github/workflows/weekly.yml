@@ -4,6 +4,9 @@ on:
   schedule:
     - cron: "30 2 * * 1"   # Every Monday 02:30 UTC = 08:00 Sri Lanka time
   workflow_dispatch:        # lets you run it manually from the Actions tab
+  push:                     # also runs when the workflow file changes
+    branches: [main]
+    paths: [".github/workflows/weekly.yml"]
 
 permissions:
   contents: write
@@ -11,6 +14,7 @@ permissions:
 jobs:
   run-agent:
     runs-on: ubuntu-latest
+    environment: tech agent   # where your secrets are saved
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
