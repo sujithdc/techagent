@@ -76,7 +76,7 @@ def save(report_md: str, stamp: str) -> tuple[str, str]:
 <title>Weekly Tech Update {stamp}</title>
 <style>body{{font-family:system-ui,sans-serif;max-width:760px;margin:2rem auto;padding:0 1rem;
 line-height:1.6;color:#222}}h1{{border-bottom:3px solid #4f46e5}}h2{{color:#4f46e5;margin-top:2rem}}
-a{{color:#4f46e5}}</style></head><body>{body}</body></html>"""
+a{{color:#4f46e5;font-weight:600;text-decoration:none}}li{{margin-bottom:.6rem}}</style></head><body>{body}</body></html>"""
     with open(html_path, "w", encoding="utf-8") as f:
         f.write(page)
     return md_path, html_path
@@ -114,6 +114,10 @@ def main() -> int:
         try:
             picks = brain.pick_top_stories(client, model, items, config.TOP_STORIES)
             chosen = [items[i] for i in picks]
+            # always include a few YouTube videos for the 'Worth Watching' section
+            videos = [it for it in items if it.kind == "video" and it not in chosen]
+            if sum(it.kind == "video" for it in chosen) < 3:
+                chosen += videos[: 3 - sum(it.kind == "video" for it in chosen)]
             print(f"✍  Writing report from {len(chosen)} stories ...")
             body = brain.write_report(client, model, chosen, week_label)
             report = f"# 🗞 Weekly Tech Update — {week_label}\n\n{body}\n"

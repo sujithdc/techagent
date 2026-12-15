@@ -62,12 +62,17 @@ def write_report(client, model, chosen: list[Item], week_label: str) -> str:
     prompt = (
         f"Write a weekly technology update newsletter for {week_label} in Markdown.\n"
         "Structure:\n"
-        "1. '## 🔥 Top 3 This Week' — 2–3 sentence summary each.\n"
-        "2. Sections grouped by theme (e.g. '## 🤖 AI', '## 🔒 Security', '## 📱 Devices', "
-        "'## 💼 Business', '## 🎥 Worth Watching' for YouTube videos).\n"
-        "3. Each item: bold headline, 1–2 sentence plain-English summary, then [Read more](URL).\n"
-        "4. End with '## 💡 Key Takeaway' — 2 sentences on the week's trend.\n"
-        "Do not add a title line; start directly with the Top 3 section.\n"
+        "1. '## ⚡ Quick Summary' — 5 short bullet points (one line each) covering the week's "
+        "biggest news, so a busy reader gets the picture in 30 seconds. Each bullet ends with "
+        "a link: [Read](URL).\n"
+        "2. '## 🔥 Top 3 This Week' — 2–3 sentence summary each, ending with [🔗 Read full story](URL).\n"
+        "3. Sections grouped by theme (e.g. '## 🤖 AI', '## 🔒 Security', '## 📱 Devices', "
+        "'## 💼 Business'). Each item: bold headline, 1–2 sentence plain-English summary, "
+        "then [🔗 Read more](URL).\n"
+        "4. '## 🎥 Worth Watching' — the YouTube videos, each with one line on what it covers "
+        "and [▶ Watch video](URL).\n"
+        "5. End with '## 💡 Key Takeaway' — 2 sentences on the week's trend.\n"
+        "EVERY story and video MUST have its link. Do not add a title line.\n"
         "Only use facts given below. Do not invent details. Keep URLs exactly as given.\n\n"
         + data
     )
