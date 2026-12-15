@@ -14,7 +14,7 @@ TOPICS = [
     "cybersecurity",
     "smartphones",
     "cloud computing",
-    "programming",
+    "software development",
     "startups funding",
 ]
 
