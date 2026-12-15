@@ -24,15 +24,40 @@ def get_client():
     return OpenAI(base_url=p["base_url"], api_key=key), model
 
 
+FALLBACK_MODELS = {"gemini": ["gemini-flash-lite-latest"], "groq": ["llama-3.1-8b-instant"]}
+
+
 def _ask(client, model, prompt: str, max_tokens: int = 16000) -> str:
+    """Call the LLM, retrying busy/limit errors (429/5xx) and falling back to a lighter model."""
+    import time
+
     extra = {"reasoning_effort": "low"} if config.LLM_PROVIDER == "gemini" else {}
-    resp = client.chat.completions.create(
-        model=model,
-        messages=[{"role": "user", "content": prompt}],
-        temperature=0.3,
-        max_tokens=max_tokens,
-        **extra,
-    )
+    models = [model] + FALLBACK_MODELS.get(config.LLM_PROVIDER, [])
+    last_err = None
+    for m in models:
+        for attempt in range(3):
+            try:
+                resp = client.chat.completions.create(
+                    model=m,
+                    messages=[{"role": "user", "content": prompt}],
+                    temperature=0.3,
+                    max_tokens=max_tokens,
+                    **extra,
+                )
+                break
+            except Exception as exc:
+                last_err = exc
+                code = getattr(exc, "status_code", None)
+                if code not in (429, 500, 502, 503, 504):
+                    raise
+                wait = 20 * (attempt + 1)
+                print(f"  … {m} busy ({code}), retrying in {wait}s")
+                time.sleep(wait)
+        else:
+            continue
+        break
+    else:
+        raise last_err
     choice = resp.choices[0]
     if choice.finish_reason == "length":
         print("⚠ AI reply was cut off (length limit).")

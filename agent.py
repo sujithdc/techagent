@@ -43,7 +43,7 @@ def collect() -> list[sources.Item]:
             return [], f"  ✗ {label}: {exc.__class__.__name__}: {str(exc)[:80]}"
 
     items = []
-    with ThreadPoolExecutor(max_workers=8) as pool:
+    with ThreadPoolExecutor(max_workers=4) as pool:
         for found, line in pool.map(run, jobs):
             print(line)
             items.extend(found)

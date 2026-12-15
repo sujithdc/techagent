@@ -45,7 +45,13 @@ def _recent(dt: datetime | None, since: datetime) -> bool:
 
 
 def _parse_feed(url: str):
-    resp = requests.get(url, headers=HEADERS, timeout=20)
+    import time
+
+    for attempt in range(3):
+        resp = requests.get(url, headers=HEADERS, timeout=20)
+        if resp.status_code != 429:
+            break
+        time.sleep(10 * (attempt + 1))  # Google News rate limit: wait and retry
     resp.raise_for_status()
     return feedparser.parse(resp.content)
 
