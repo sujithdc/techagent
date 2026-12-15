@@ -1,0 +1,6 @@
+feedparser>=6.0
+requests>=2.31
+openai>=1.40
+yt-dlp>=2024.0
+markdown>=3.5
+python-dotenv>=1.0

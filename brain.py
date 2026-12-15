@@ -1,0 +1,84 @@
+"""The agent's 'brain': uses a free LLM to pick the most important stories and write the report."""
+
+from __future__ import annotations
+
+import json
+import re
+
+import config
+from sources import Item
+
+
+def get_client():
+    if config.LLM_PROVIDER == "none":
+        return None, None
+    from openai import OpenAI
+    import os
+
+    p = config.PROVIDERS[config.LLM_PROVIDER]
+    key = os.getenv(p["api_key_env"]) if p["api_key_env"] else "ollama"
+    if not key:
+        print(f"⚠ No {p['api_key_env']} set — writing report without AI.")
+        return None, None
+    model = config.LLM_MODEL or p["default_model"]
+    return OpenAI(base_url=p["base_url"], api_key=key), model
+
+
+def _ask(client, model, prompt: str, max_tokens: int = 4000) -> str:
+    resp = client.chat.completions.create(
+        model=model,
+        messages=[{"role": "user", "content": prompt}],
+        temperature=0.3,
+        max_tokens=max_tokens,
+    )
+    return resp.choices[0].message.content or ""
+
+
+def pick_top_stories(client, model, items: list[Item], n: int) -> list[int]:
+    """Step 1 of reasoning: ask the LLM to choose the most important, non-duplicate stories."""
+    lines = [f"{i}. [{it.kind}] {it.title} — {it.source}" for i, it in enumerate(items)]
+    prompt = (
+        "You are a technology news editor. From the list below, choose the "
+        f"{n} most important and interesting technology stories of the week. "
+        "Skip duplicates (same story from different sites), ads, deals and minor items. "
+        "Include a few YouTube videos if they are useful.\n"
+        "Reply ONLY with a JSON array of the chosen numbers, e.g. [3, 7, 12].\n\n"
+        + "\n".join(lines)
+    )
+    reply = _ask(client, model, prompt, max_tokens=300)
+    match = re.search(r"\[[\d,\s]+\]", reply)
+    if not match:
+        return list(range(min(n, len(items))))
+    picked = [i for i in json.loads(match.group()) if 0 <= i < len(items)]
+    return list(dict.fromkeys(picked))[:n]
+
+
+def write_report(client, model, chosen: list[Item], week_label: str) -> str:
+    """Step 2: write the newsletter in Markdown from the chosen stories."""
+    data = "\n".join(
+        f"- TITLE: {it.title}\n  SOURCE: {it.source}\n  URL: {it.url}\n  INFO: {it.summary}"
+        for it in chosen
+    )
+    prompt = (
+        f"Write a weekly technology update newsletter for {week_label} in Markdown.\n"
+        "Structure:\n"
+        "1. '## 🔥 Top 3 This Week' — 2–3 sentence summary each.\n"
+        "2. Sections grouped by theme (e.g. '## 🤖 AI', '## 🔒 Security', '## 📱 Devices', "
+        "'## 💼 Business', '## 🎥 Worth Watching' for YouTube videos).\n"
+        "3. Each item: bold headline, 1–2 sentence plain-English summary, then [Read more](URL).\n"
+        "4. End with '## 💡 Key Takeaway' — 2 sentences on the week's trend.\n"
+        "Only use facts given below. Do not invent details. Keep URLs exactly as given.\n\n"
+        + data
+    )
+    return _ask(client, model, prompt)
+
+
+def simple_report(items: list[Item], week_label: str) -> str:
+    """Fallback when no AI is configured: a clean list of links."""
+    out = [f"# Weekly Tech Update — {week_label}\n"]
+    for kind, heading in (("news", "📰 News"), ("community", "💬 Hacker News"), ("video", "🎥 YouTube")):
+        group = [it for it in items if it.kind == kind]
+        if group:
+            out.append(f"\n## {heading}\n")
+            out += [f"- **{it.title}** — {it.source} · [link]({it.url})" for it in group]
+    return "\n".join(out) + "\n"

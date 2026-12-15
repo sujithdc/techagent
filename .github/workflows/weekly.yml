@@ -1,0 +1,36 @@
+name: Weekly Tech Update
+
+on:
+  schedule:
+    - cron: "30 2 * * 1"   # Every Monday 02:30 UTC = 08:00 Sri Lanka time
+  workflow_dispatch:        # lets you run it manually from the Actions tab
+
+permissions:
+  contents: write
+
+jobs:
+  run-agent:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Run agent
+        env:
+          LLM_PROVIDER: ${{ vars.LLM_PROVIDER || 'gemini' }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}
+          EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
+          EMAIL_PASSWORD: ${{ secrets.EMAIL_PASSWORD }}
+        run: python agent.py
+      - name: Commit report
+        run: |
+          git config user.name "tech-agent"
+          git config user.email "tech-agent@users.noreply.github.com"
+          git add reports/
+          git commit -m "Weekly tech update $(date +%F)" || echo "nothing to commit"
+          git push
