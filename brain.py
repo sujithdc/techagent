@@ -67,6 +67,7 @@ def write_report(client, model, chosen: list[Item], week_label: str) -> str:
         "'## 💼 Business', '## 🎥 Worth Watching' for YouTube videos).\n"
         "3. Each item: bold headline, 1–2 sentence plain-English summary, then [Read more](URL).\n"
         "4. End with '## 💡 Key Takeaway' — 2 sentences on the week's trend.\n"
+        "Do not add a title line; start directly with the Top 3 section.\n"
         "Only use facts given below. Do not invent details. Keep URLs exactly as given.\n\n"
         + data
     )
